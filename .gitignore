@@ -1,6 +1,26 @@
+# =========================
+# Angular / Node.js
+# =========================
 **/node_modules/
+**/.angular/
 **/dist/
+**/coverage/
+**/npm-debug.log*
+
+# =========================
+# Java / Maven
+# =========================
 **/target/
-.idea/
-.vscode/
-*.log
+**/*.class
+
+# =========================
+# IDE files
+# =========================
+**/.classpath
+**/.project
+**/.settings/
+**/.idea/
+**/*.iml
+
+**/.vscode/
+**/*.log

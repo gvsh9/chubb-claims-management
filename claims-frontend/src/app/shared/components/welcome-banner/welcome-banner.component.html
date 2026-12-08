@@ -1,0 +1,12 @@
+<section class="welcome">
+  <div>
+    <h1>{{ role === 'OFFICER' ? 'Claims officer workspace' : 'Your claims, in one place' }}</h1>
+    <p class="muted">{{ role === 'OFFICER'
+      ? 'Review incoming claims, manage decisions and monitor outstanding exposure.'
+      : 'Submit a new claim or follow the progress of an existing claim.' }}</p>
+  </div>
+  <button class="primary" type="button" *ngIf="role === 'CLAIMANT'" (click)="toggleForm.emit()">
+    {{ showForm ? 'Close form' : '+ Submit a claim' }}
+  </button>
+  <button class="secondary" type="button" *ngIf="role === 'OFFICER'" (click)="refresh.emit()">↻ Refresh</button>
+</section>

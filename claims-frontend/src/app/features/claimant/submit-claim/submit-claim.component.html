@@ -1,0 +1,44 @@
+<section class="panel form-panel" *ngIf="visible">
+  <div class="panel-head">
+    <div>
+      <h2>Submit a claim</h2>
+      <p>Provide the details below to register your claim.</p>
+    </div>
+  </div>
+
+  <form (ngSubmit)="submit.emit()">
+    <div class="form-grid">
+      <label>Full name
+        <input name="name" [(ngModel)]="form.claimantName" required>
+      </label>
+      <label>Email address
+        <input name="email" type="email" [(ngModel)]="form.email" required>
+      </label>
+      <label>Claim type
+        <select name="type" [(ngModel)]="form.type">
+          <option value="MOTOR">Motor</option>
+          <option value="PROPERTY">Property</option>
+        </select>
+      </label>
+      <label>Market
+        <select name="market" [(ngModel)]="form.market">
+          <option>Malaysia</option>
+          <option>Singapore</option>
+          <option>Hong Kong</option>
+          <option>Thailand</option>
+          <option>Indonesia</option>
+          <option>Philippines</option>
+        </select>
+      </label>
+      <label>Estimated amount (MYR)
+        <input name="amount" type="number" min="1" [(ngModel)]="form.estimatedAmount" required>
+      </label>
+      <label class="wide">Incident description
+        <textarea name="description" rows="3" [(ngModel)]="form.description" required></textarea>
+      </label>
+    </div>
+    <button class="primary" type="submit" [disabled]="busy">
+      {{ busy ? 'Submitting...' : 'Submit claim' }}
+    </button>
+  </form>
+</section>

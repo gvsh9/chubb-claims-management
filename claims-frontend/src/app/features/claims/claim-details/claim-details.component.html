@@ -1,0 +1,39 @@
+<section class="panel detail" *ngIf="claim">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">CLAIM DETAILS</p>
+      <h2>{{ claim.reference }}</h2>
+    </div>
+    <button class="icon-btn" type="button" (click)="close.emit()">×</button>
+  </div>
+  <div class="detail-grid">
+    <div><span>Claimant</span><b>{{ claim.claimantName }}</b></div>
+    <div><span>Email</span><b>{{ claim.email }}</b></div>
+    <div><span>Claim type</span><b>{{ claim.type }}</b></div>
+    <div><span>Market</span><b>{{ claim.market }}</b></div>
+    <div><span>Estimated amount</span><b>{{ claim.estimatedAmount | currency:'MYR' }}</b></div>
+    <div><span>Assessed amount</span><b>{{ claim.assessedAmount == null ? 'Not assessed' : (claim.assessedAmount |
+        currency:'MYR') }}</b></div>
+    <div class="wide"><span>Description</span><b class="description">{{ claim.description }}</b></div>
+    <div class="wide" *ngIf="claim.additionalInfoRequest"><span>Information requested</span><b>{{
+        claim.additionalInfoRequest }}</b></div>
+    <div class="wide" *ngIf="claim.decisionReason"><span>Decision reason</span><b>{{ claim.decisionReason }}</b></div>
+  </div>
+  <div class="actions" *ngIf="role === 'OFFICER'">
+    <button class="secondary" type="button"
+      *ngIf="!claim.assignedOfficer && (claim.status === 'SUBMITTED' || claim.status === 'UNDER_REVIEW' || claim.status === 'ADDITIONAL_INFO_REQUIRED')"
+      (click)="assign.emit()">Assign to me</button>
+    <button class="secondary" type="button" *ngIf="claim.status === 'SUBMITTED' || claim.status === 'UNDER_REVIEW'"
+      (click)="requestInfo.emit()">Request information</button>
+    <button class="primary" type="button" *ngIf="claim.status === 'SUBMITTED' || claim.status === 'UNDER_REVIEW'"
+      (click)="decide.emit(true)">Approve</button>
+    <button class="danger" type="button" *ngIf="claim.status === 'SUBMITTED' || claim.status === 'UNDER_REVIEW'"
+      (click)="decide.emit(false)">Reject</button>
+    <button class="secondary" type="button" *ngIf="claim.status === 'APPROVED'" (click)="settle.emit()">Mark
+      settled</button>
+  </div>
+  <div class="actions" *ngIf="role === 'CLAIMANT' && claim.status === 'ADDITIONAL_INFO_REQUIRED'">
+    <input class="grow" placeholder="Enter requested information" [(ngModel)]="additionalInfo">
+    <button class="primary" type="button" (click)="submitInfo.emit(additionalInfo)">Send information</button>
+  </div>
+</section>

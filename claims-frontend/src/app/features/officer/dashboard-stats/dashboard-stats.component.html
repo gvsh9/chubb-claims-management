@@ -1,0 +1,7 @@
+<section class="stats">
+  <article><span>Total claims</span><strong>{{ dashboard?.totalClaims ?? 0 }}</strong></article>
+  <article><span>Pending review</span><strong>{{ dashboard?.pendingClaims ?? 0 }}</strong></article>
+  <article><span>Approved</span><strong>{{ dashboard?.approvedClaims ?? 0 }}</strong></article>
+  <article><span>Outstanding exposure</span><strong>{{ dashboard?.outstandingExposure | currency:'MYR':'symbol':'1.0-0'
+      }}</strong></article>
+</section>

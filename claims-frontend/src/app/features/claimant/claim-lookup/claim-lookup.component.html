@@ -1,0 +1,6 @@
+<section class="lookup">
+  <input placeholder="Enter your email to find your claims" type="email" [(ngModel)]="email">
+  <button class="secondary" type="button" (click)="search.emit(email)">
+    Find my claims
+  </button>
+</section>

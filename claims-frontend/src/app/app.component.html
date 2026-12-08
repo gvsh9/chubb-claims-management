@@ -1,0 +1,25 @@
+<app-header [role]="role" (roleChange)="changeRole($event)"></app-header>
+<main>
+  <app-welcome-banner [role]="role" [showForm]="showForm" (toggleForm)="showForm = !showForm" (refresh)="refresh()">
+  </app-welcome-banner>
+
+  <app-alert-message [message]="message" [isError]="isError" (dismiss)="message = ''">
+  </app-alert-message>
+
+  <app-dashboard-stats *ngIf="role === 'OFFICER'" [dashboard]="dashboard">
+  </app-dashboard-stats>
+
+  <app-submit-claim [visible]="role === 'CLAIMANT' && showForm" [form]="form" [busy]="busy" (submit)="createClaim()">
+  </app-submit-claim>
+
+  <app-claim-lookup *ngIf="role === 'CLAIMANT'" [email]="claimantLookup" (search)="loadMine($event)">
+  </app-claim-lookup>
+
+  <app-claims-table [claims]="claims" [role]="role" (selectClaim)="selected = $event">
+  </app-claims-table>
+
+  <app-claim-details [claim]="selected" [role]="role" (close)="selected = null" (assign)="assign(selected!)"
+    (requestInfo)="requestInfo(selected!)" (decide)="decide(selected!, $event)" (settle)="settle(selected!)"
+    (submitInfo)="submitInfo(selected!, $event)">
+  </app-claim-details>
+</main>

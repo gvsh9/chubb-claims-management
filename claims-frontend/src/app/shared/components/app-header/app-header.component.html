@@ -1,0 +1,12 @@
+<header>
+  <div class="brand">
+    <div class="logo">C</div>
+    <div><strong>CHUBB</strong><small>CLAIMS MANAGEMENT</small></div>
+  </div>
+  <div class="header-right">
+    <select [ngModel]="role" (ngModelChange)="roleChange.emit($event)">
+      <option value="CLAIMANT">Claimant portal</option>
+      <option value="OFFICER">Officer workspace</option>
+    </select>
+  </div>
+</header>

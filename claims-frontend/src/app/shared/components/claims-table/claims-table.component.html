@@ -1,0 +1,38 @@
+<section class="panel">
+  <div class="panel-head">
+    <div>
+      <h2>{{ role === 'OFFICER' ? 'Claims queue' : 'Your claims' }}</h2>
+      <p>{{ filteredClaims.length }} record(s) found</p>
+    </div>
+    <input class="search" placeholder="Search reference or claimant" [(ngModel)]="search">
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Claim reference</th>
+          <th>Claimant</th>
+          <th>Type / Market</th>
+          <th>Estimated</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of filteredClaims">
+          <td class="ref">{{ c.reference }}</td>
+          <td>{{ c.claimantName }}<small>{{ c.email }}</small></td>
+          <td>{{ c.type }}<small>{{ c.market }}</small></td>
+          <td>{{ c.estimatedAmount | currency:'MYR':'symbol':'1.0-0' }}</td>
+          <td><span class="status" [attr.data-status]="c.status">{{ pretty(c.status) }}</span></td>
+          <td>{{ c.createdAt | date:'dd MMM yyyy' }}</td>
+          <td><button class="link" type="button" (click)="selectClaim.emit(c)">View details →</button></td>
+        </tr>
+        <tr *ngIf="filteredClaims.length === 0">
+          <td colspan="7" class="empty">No claims found.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>

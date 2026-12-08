@@ -1,36 +1,196 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
+import { AppHeaderComponent } from './shared/components/app-header/app-header.component';
+import { WelcomeBannerComponent } from './shared/components/welcome-banner/welcome-banner.component';
+import { AlertMessageComponent } from './shared/components/alert-message/alert-message.component';
+import { ClaimsTableComponent } from './shared/components/claims-table/claims-table.component';
+import { DashboardStatsComponent } from './features/officer/dashboard-stats/dashboard-stats.component';
+import { SubmitClaimComponent } from './features/claimant/submit-claim/submit-claim.component';
+import { ClaimLookupComponent } from './features/claimant/claim-lookup/claim-lookup.component';
+import { ClaimDetailsComponent } from './features/claims/claim-details/claim-details.component';
+import { Claim, ClaimForm, Dashboard, UserRole } from './models/claim.model';
+import { ClaimService } from './core/services/claim.service';
 
-interface Claim { id:number; reference:string; claimantName:string; email:string; type:'MOTOR'|'PROPERTY'; description:string; market:string; estimatedAmount:number; assessedAmount:number|null; status:string; assignedOfficer:string|null; additionalInfoRequest:string|null; decisionReason:string|null; createdAt:string; }
-interface Dashboard { totalClaims:number; pendingClaims:number; approvedClaims:number; rejectedClaims:number; settledClaims:number; outstandingExposure:number; }
-@Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule],template:`
-<header><div class="brand"><div class="logo">C</div><div><strong>CHUBB</strong><small>CLAIMS MANAGEMENT</small></div></div><div class="header-right"><span class="environment">DEMO ENVIRONMENT</span><select [(ngModel)]="role" (change)="refresh()"><option value="CLAIMANT">Claimant portal</option><option value="OFFICER">Officer workspace</option></select></div></header>
-<main><section class="welcome"><div><p class="eyebrow">APAC CLAIMS PLATFORM</p><h1>{{role==='OFFICER'?'Claims officer workspace':'Your claims, in one place'}}</h1><p class="muted">{{role==='OFFICER'?'Review incoming claims, manage decisions and monitor outstanding exposure.':'Submit a new claim or follow the progress of an existing claim.'}}</p></div><button class="primary" *ngIf="role==='CLAIMANT'" (click)="showForm=!showForm">{{showForm?'Close form':'+ Submit a claim'}}</button><button class="secondary" *ngIf="role==='OFFICER'" (click)="refresh()">↻ Refresh</button></section>
-<div class="alert" *ngIf="message" [class.error]="isError">{{message}} <button (click)="message=''">×</button></div>
-<section class="stats" *ngIf="role==='OFFICER'"><article><span>Total claims</span><strong>{{dashboard?.totalClaims ?? 0}}</strong></article><article><span>Pending review</span><strong>{{dashboard?.pendingClaims ?? 0}}</strong></article><article><span>Approved</span><strong>{{dashboard?.approvedClaims ?? 0}}</strong></article><article><span>Outstanding exposure</span><strong>{{dashboard?.outstandingExposure | currency:'MYR':'symbol':'1.0-0'}}</strong></article></section>
-<section class="panel form-panel" *ngIf="role==='CLAIMANT' && showForm"><div class="panel-head"><div><h2>Report an incident</h2><p>Provide the details below to register your claim.</p></div></div><form (ngSubmit)="createClaim()"><div class="form-grid"><label>Full name<input name="name" [(ngModel)]="form.claimantName" required></label><label>Email address<input name="email" type="email" [(ngModel)]="form.email" required></label><label>Claim type<select name="type" [(ngModel)]="form.type"><option value="MOTOR">Motor</option><option value="PROPERTY">Property</option></select></label><label>Market<select name="market" [(ngModel)]="form.market"><option>Malaysia</option><option>Singapore</option><option>Hong Kong</option><option>Thailand</option><option>Indonesia</option><option>Philippines</option></select></label><label>Estimated amount (MYR)<input name="amount" type="number" min="1" [(ngModel)]="form.estimatedAmount" required></label><label class="wide">Incident description<textarea name="description" rows="3" [(ngModel)]="form.description" required></textarea></label></div><button class="primary" type="submit" [disabled]="busy">{{busy?'Submitting...':'Submit claim'}}</button></form></section>
-<section class="lookup" *ngIf="role==='CLAIMANT'"><input placeholder="Enter your email to find your claims" type="email" [(ngModel)]="claimantLookup"><button class="secondary" (click)="loadMine()">Find my claims</button></section>
-<section class="panel"><div class="panel-head"><div><h2>{{role==='OFFICER'?'Claims queue':'Your claims'}}</h2><p>{{claims.length}} record(s) found</p></div><input class="search" placeholder="Search reference or claimant" [(ngModel)]="search"></div><div class="table-wrap"><table><thead><tr><th>Claim reference</th><th>Claimant</th><th>Type / Market</th><th>Estimated</th><th>Status</th><th>Created</th><th>Action</th></tr></thead><tbody><tr *ngFor="let c of filteredClaims"><td class="ref">{{c.reference}}</td><td>{{c.claimantName}}<small>{{c.email}}</small></td><td>{{c.type}}<small>{{c.market}}</small></td><td>{{c.estimatedAmount | currency:'MYR':'symbol':'1.0-0'}}</td><td><span class="status" [attr.data-status]="c.status">{{pretty(c.status)}}</span></td><td>{{c.createdAt | date:'dd MMM yyyy'}}</td><td><button class="link" (click)="selected=c">View details →</button></td></tr><tr *ngIf="filteredClaims.length===0"><td colspan="7" class="empty">No claims found.</td></tr></tbody></table></div></section>
-<section class="panel detail" *ngIf="selected"><div class="panel-head"><div><p class="eyebrow">CLAIM DETAILS</p><h2>{{selected.reference}}</h2></div><button class="icon-btn" (click)="selected=null">×</button></div><div class="detail-grid"><div><span>Claimant</span><b>{{selected.claimantName}}</b></div><div><span>Email</span><b>{{selected.email}}</b></div><div><span>Claim type</span><b>{{selected.type}}</b></div><div><span>Market</span><b>{{selected.market}}</b></div><div><span>Estimated amount</span><b>{{selected.estimatedAmount | currency:'MYR'}}</b></div><div><span>Assessed amount</span><b>{{selected.assessedAmount==null?'Not assessed':(selected.assessedAmount | currency:'MYR')}}</b></div><div class="wide"><span>Description</span><b class="description">{{selected.description}}</b></div><div class="wide" *ngIf="selected.additionalInfoRequest"><span>Information requested</span><b>{{selected.additionalInfoRequest}}</b></div><div class="wide" *ngIf="selected.decisionReason"><span>Decision reason</span><b>{{selected.decisionReason}}</b></div></div>
-<div class="actions" *ngIf="role==='OFFICER'"><button class="secondary" (click)="assign(selected)">Assign to me</button><button class="secondary" (click)="requestInfo(selected)">Request information</button><button class="primary" (click)="decide(selected,true)">Approve</button><button class="danger" (click)="decide(selected,false)">Reject</button><button class="secondary" *ngIf="selected.status==='APPROVED'" (click)="settle(selected)">Mark settled</button></div>
-<div class="actions" *ngIf="role==='CLAIMANT' && selected.status==='ADDITIONAL_INFO_REQUIRED'"><input class="grow" placeholder="Enter requested information" [(ngModel)]="additionalInfo"><button class="primary" (click)="submitInfo(selected)">Send information</button></div></section>
-<footer>Chubb APAC Engineering · Claims Management Demo <span>Prototype – sample data only</span></footer></main>`})
+@Component({
+  selector: 'app-root',
+  standalone: true,
+  imports: [
+    CommonModule, AppHeaderComponent, WelcomeBannerComponent, AlertMessageComponent,
+    ClaimsTableComponent, DashboardStatsComponent, SubmitClaimComponent,
+    ClaimLookupComponent, ClaimDetailsComponent
+  ],
+  templateUrl: './app.component.html'
+})
 export class AppComponent implements OnInit {
- private http=inject(HttpClient); private api='http://localhost:8080/api'; role:'CLAIMANT'|'OFFICER'='OFFICER'; claims:Claim[]=[]; dashboard:Dashboard|null=null; selected:Claim|null=null; showForm=false; busy=false; search=''; claimantLookup=''; message=''; isError=false; additionalInfo='';
- form={claimantName:'',email:'',type:'MOTOR' as 'MOTOR'|'PROPERTY',market:'Malaysia',estimatedAmount:1000,description:''};
- get filteredClaims(){return this.claims.filter(c=>`${c.reference} ${c.claimantName} ${c.email}`.toLowerCase().includes(this.search.toLowerCase()));}
- ngOnInit(){this.refresh();}
- refresh(){this.selected=null; if(this.role==='OFFICER'){this.http.get<Claim[]>(this.api+'/claims').subscribe({next:v=>this.claims=v,error:e=>this.fail(e)});this.http.get<Dashboard>(this.api+'/dashboard').subscribe({next:v=>this.dashboard=v,error:e=>this.fail(e)});}else{this.claims=[];}}
- loadMine(){if(!this.claimantLookup.trim())return;this.http.get<Claim[]>(this.api+'/claims/mine',{params:{email:this.claimantLookup}}).subscribe({next:v=>this.claims=v,error:e=>this.fail(e)});}
- createClaim(){this.busy=true;const submittedEmail=this.form.email;this.http.post<Claim>(this.api+'/claims',this.form).subscribe({next:c=>{this.message=`Claim submitted successfully. Your reference is ${c.reference}`;this.isError=false;this.showForm=false;this.form={claimantName:'',email:'',type:'MOTOR',market:'Malaysia',estimatedAmount:1000,description:''};this.busy=false;this.claimantLookup=submittedEmail;this.refresh();this.loadMine();},error:e=>{this.busy=false;this.fail(e);}});}
- assign(c:Claim){this.http.put<Claim>(`${this.api}/claims/${c.id}/assign?officer=Demo%20Officer`,{}).subscribe({next:v=>this.updated(v,'Claim assigned.'),error:e=>this.fail(e)});}
- requestInfo(c:Claim){const msg=prompt('What additional information is required?');if(!msg)return;this.http.post<Claim>(`${this.api}/claims/${c.id}/request-info`,{message:msg}).subscribe({next:v=>this.updated(v,'Information request sent.'),error:e=>this.fail(e)});}
- submitInfo(c:Claim){if(!this.additionalInfo.trim())return;this.http.post<Claim>(`${this.api}/claims/${c.id}/additional-info`,{message:this.additionalInfo}).subscribe({next:v=>{this.additionalInfo='';this.updated(v,'Additional information submitted.');},error:e=>this.fail(e)});}
- decide(c:Claim,approve:boolean){const amount=Number(prompt('Enter assessed amount (MYR):',String(c.estimatedAmount)));if(!Number.isFinite(amount)||amount<0)return;const reason=prompt('Enter decision reason:');if(!reason?.trim())return;this.http.post<Claim>(`${this.api}/claims/${c.id}/decision/${approve?'approve':'reject'}`,{assessedAmount:amount,reason}).subscribe({next:v=>this.updated(v,`Claim ${approve?'approved':'rejected'}.`),error:e=>this.fail(e)});}
- settle(c:Claim){this.http.post<Claim>(`${this.api}/claims/${c.id}/settle`,{}).subscribe({next:v=>this.updated(v,'Claim marked as settled.'),error:e=>this.fail(e)});}
- updated(v:Claim,msg:string){this.message=msg;this.isError=false;this.refresh();}
- fail(e:any){this.message=e?.error?.error||e?.error?.message||'Unable to complete the request. Check that the backend is running.';this.isError=true;}
- pretty(s:string){return s.replaceAll('_',' ').toLowerCase().replace(/\b\w/g,x=>x.toUpperCase());}
+  private readonly claimsApi = inject(ClaimService);
+  private submittingClaim = false;
+
+  role: UserRole = 'OFFICER';
+  claims: Claim[] = [];
+  dashboard: Dashboard | null = null;
+  selected: Claim | null = null;
+  showForm = false;
+  busy = false;
+  claimantLookup = '';
+  message = '';
+  isError = false;
+
+  form: ClaimForm = this.emptyForm();
+
+  ngOnInit(): void {
+    this.refresh();
+  }
+
+  changeRole(role: UserRole): void {
+    this.role = role;
+    this.refresh();
+  }
+
+  refresh(): void {
+    this.selected = null;
+    if (this.role === 'OFFICER') {
+      this.claimsApi.getClaims().subscribe({
+        next: claims => this.claims = claims,
+        error: error => this.fail(error)
+      });
+      this.claimsApi.getDashboard().subscribe({
+        next: dashboard => this.dashboard = dashboard,
+        error: error => this.fail(error)
+      });
+    } else {
+      this.claims = [];
+    }
+  }
+
+  loadMine(email: string): void {
+    this.claimantLookup = email;
+    if (!email.trim()) return;
+    this.claimsApi.getMyClaims(email).subscribe({
+      next: claims => this.claims = claims,
+      error: error => this.fail(error)
+    });
+  }
+
+  createClaim(): void {
+    // Set the guard synchronously before making the HTTP request.
+    // This prevents a second submit event from creating another record.
+    if (this.submittingClaim) {
+      console.warn('Duplicate claim submission blocked.');
+      return;
+    }
+
+    this.submittingClaim = true;
+    this.busy = true;
+
+    const submittedEmail = this.form.email;
+
+    this.claimsApi.createClaim(this.form).subscribe({
+      next: claim => {
+        this.message = `Claim submitted successfully. Your reference is ${claim.reference}`;
+        this.isError = false;
+        this.showForm = false;
+        this.form = this.emptyForm();
+        this.claimantLookup = submittedEmail;
+
+        // Release the guard after the server confirms creation.
+        this.submittingClaim = false;
+        this.busy = false;
+
+        // This is a GET request only; it does not create another claim.
+        this.loadMine(submittedEmail);
+      },
+      error: error => {
+        this.submittingClaim = false;
+        this.busy = false;
+        this.fail(error);
+      }
+    });
+  }
+
+  assign(claim: Claim): void {
+    this.claimsApi.assignClaim(claim.id).subscribe({
+      next: value => this.updated(value, 'Claim assigned.'),
+      error: error => this.fail(error)
+    });
+  }
+
+  requestInfo(claim: Claim): void {
+    const message = prompt('What additional information is required?');
+    if (!message) return;
+    this.claimsApi.requestInformation(claim.id, message).subscribe({
+      next: value => this.updated(value, 'Information request sent.'),
+      error: error => this.fail(error)
+    });
+  }
+
+  submitInfo(claim: Claim, message: string): void {
+    if (!message.trim()) return;
+    this.claimsApi.submitAdditionalInformation(claim.id, message).subscribe({
+      next: value => {
+        this.updated(value, 'Additional information submitted.');
+        this.selected = value;
+      },
+      error: error => this.fail(error)
+    });
+  }
+
+  decide(claim: Claim, approve: boolean): void {
+    const amount = Number(prompt('Enter assessed amount (MYR):', String(claim.estimatedAmount)));
+    if (!Number.isFinite(amount) || amount < 0) return;
+    const reason = prompt('Enter decision reason:');
+    if (!reason?.trim()) return;
+    this.claimsApi.decideClaim(claim.id, approve, amount, reason).subscribe({
+      next: value => this.updated(value, `Claim ${approve ? 'approved' : 'rejected'}.`),
+      error: error => this.fail(error)
+    });
+  }
+
+  settle(claim: Claim): void {
+    this.claimsApi.settleClaim(claim.id).subscribe({
+      next: value => this.updated(value, 'Claim marked as settled.'),
+      error: error => this.fail(error)
+    });
+  }
+
+  // private updated(_claim: Claim, message: string): void {
+  //   this.message = message;
+  //   this.isError = false;
+  //   this.refresh();
+  // }
+
+  private updated(claim: Claim, message: string): void {
+    this.message = message;
+    this.isError = false;
+
+    this.selected = claim;
+
+    if (this.role === 'OFFICER') {
+      this.claimsApi.getClaims().subscribe({
+        next: claims => {
+          this.claims = claims;
+          this.selected = claims.find(c => c.id === claim.id) ?? claim;
+        },
+        error: error => this.fail(error)
+      });
+
+      this.claimsApi.getDashboard().subscribe({
+        next: dashboard => this.dashboard = dashboard,
+        error: error => this.fail(error)
+      });
+    }
+  }
+
+  private fail(error: HttpErrorResponse): void {
+    this.message = error?.error?.error || error?.error?.message ||
+      'Unable to complete the request. Check that the backend is running.';
+    this.isError = true;
+  }
+
+  private emptyForm(): ClaimForm {
+    return {
+      claimantName: '', email: '', type: 'MOTOR', market: 'Malaysia',
+      estimatedAmount: null, description: ''
+    };
+  }
 }
